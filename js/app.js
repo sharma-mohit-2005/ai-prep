@@ -80,6 +80,8 @@ const ICONS = {
   back: '<path d="M15 18l-6-6 6-6"/>',
   ext: '<path d="M7 17L17 7M8 7h9v9"/>',
   dl: '<path d="M12 3v12M7 11l5 5 5-5M4 20h16"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
 };
 const ic = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>';
@@ -265,6 +267,7 @@ function pageReader(id, mode) {
   const src = m === 'pdf' ? n.pdf + '#view=FitH' : n.html;
   return '<a class="back" href="#/notes">' + ic('back') + 'All notes</a>' +
     '<div class="reader"><div class="bar2"><div class="seg"><button class="' + (m === 'read' ? 'on' : '') + '" data-a="nav" data-v="#/notes/' + id + '">Read</button><button class="' + (m === 'pdf' ? 'on' : '') + '" data-a="nav" data-v="#/notes/' + id + '/pdf">PDF view</button></div>' +
+    '<button class="btn sm red" data-a="expand" id="expandbtn">' + ic('expand') + '<span>Full screen</span></button>' +
     '<a class="btn sm" href="' + n.pdf + '" download>' + ic('dl') + 'Download PDF</a><a class="btn sm ghost" href="' + (m === 'pdf' ? n.pdf : n.html) + '" target="_blank" rel="noopener">' + ic('ext') + 'New tab</a></div>' +
     (m === 'pdf' ? '<p class="muted" style="margin:0 0 8px;font-size:13px">PDF preview not showing on your phone? Use <b>Read</b> mode (same content) or Download.</p>' : '') +
     '<div class="frame"><iframe title="' + esc(n.title) + '" src="' + src + '" loading="lazy"></iframe></div></div>';
@@ -421,6 +424,7 @@ document.addEventListener('click', e => {
   else if (a === 'plantab') { planTab = v; rerender(); }
   else if (a === 'depthmode') { depthMode = v; rerender(); }
   else if (a === 'nav') { location.hash = v; }
+  else if (a === 'expand') { toggleExpand(); }
   else if (a === 'copylink') { const i = $('#sharelink'); if (i) copy(i.value); }
   else if (a === 'copysummary') { shareUrl().then(u => copy(summaryText(u))); }
   else if (a === 'nativeshare') {
@@ -444,6 +448,20 @@ document.addEventListener('input', e => {
   else if (t.dataset.aInput === 'name') { S.name = t.value.trim() || 'Mohit'; save(); }
   else if (t.dataset.aInput === 'start' && /^\d{4}-\d{2}-\d{2}$/.test(t.value)) { S.start = t.value; save(); }
 });
+/* Reader full screen: CSS overlay (works everywhere, incl. iOS) + real Fullscreen API where available. */
+function setExpanded(on) {
+  const rd = document.querySelector('.reader'); if (!rd) return;
+  rd.classList.toggle('expanded', on);
+  document.body.classList.toggle('noscroll', on);
+  const b = $('#expandbtn');
+  if (b) b.innerHTML = ic(on ? 'shrink' : 'expand') + '<span>' + (on ? 'Exit full screen' : 'Full screen') + '</span>';
+  if (on && rd.requestFullscreen && !document.fullscreenElement) rd.requestFullscreen().catch(() => {});
+  if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+function toggleExpand() { const rd = document.querySelector('.reader'); setExpanded(!(rd && rd.classList.contains('expanded'))); }
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setExpanded(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setExpanded(false); });
+window.addEventListener('hashchange', () => { document.body.classList.remove('noscroll'); });
 window.addEventListener('hashchange', render);
 render();
 })();
