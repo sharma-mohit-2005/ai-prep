@@ -1,0 +1,51 @@
+/* Shared style for the notes: print (PDF) + screen (in-site reader). Palette follows the site: cream / ink / orange. */
+:root{--ink:#14131e;--cream:#f2e7cc;--paper:#fbf5e4;--sand:#d8c495;--sand2:#c2b18a;--brown:#5f5045;--red:#eb2d10;--amber:#d08b26}
+@page{size:A4;margin:16mm 15mm 18mm 15mm}
+*{box-sizing:border-box}
+body{font:11pt/1.55 "Segoe UI",Arial,sans-serif;color:var(--ink);margin:0}
+h1{font-size:26pt;margin:0 0 4pt;color:var(--ink)}
+h2{font-size:17pt;color:var(--cream);background:var(--ink);padding:7pt 10pt;border-radius:8pt;margin:0 0 10pt;page-break-before:always}
+h3{font-size:13pt;color:var(--brown);margin:16pt 0 4pt;border-bottom:2px solid var(--sand);padding-bottom:2pt;page-break-after:avoid}
+h4{font-size:11pt;margin:10pt 0 3pt;color:var(--red);page-break-after:avoid}
+p{margin:4pt 0 6pt}
+ul,ol{margin:3pt 0 8pt 0;padding-left:18pt}
+li{margin:2pt 0}
+code{font-family:Consolas,"Courier New",monospace;font-size:9.5pt;background:#efe3c0;padding:0 3pt;border-radius:3pt;color:#3b2f27}
+pre{background:var(--ink);color:#f2e7cc;padding:8pt 10pt;border-radius:8pt;font:9pt/1.4 Consolas,"Courier New",monospace;white-space:pre-wrap;word-wrap:break-word;margin:6pt 0 10pt}
+pre.keep{page-break-inside:avoid}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+.box{border-left:4px solid;padding:6pt 10pt;margin:8pt 0;border-radius:4pt;page-break-inside:avoid}
+.tip{background:#e6f0d4;border-color:#5b8c2a}
+.warn{background:#f8e6c0;border-color:var(--amber)}
+.key{background:#ece0bb;border-color:var(--brown)}
+.ex{background:#fbe0d6;border-color:var(--red)}
+.box b.t{display:block;margin-bottom:2pt}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;font-size:10pt;page-break-inside:avoid}
+th,td{border:1px solid var(--sand2);padding:4pt 6pt;text-align:left;vertical-align:top}
+th{background:var(--sand)}
+.cover{text-align:center;padding-top:60mm}
+.cover .sub{font-size:14pt;color:var(--brown);margin-top:10pt}
+.cover .meta{margin-top:30pt;color:var(--brown)}
+.small{font-size:9.5pt;color:var(--brown)}
+a{color:#b3220b;text-decoration:none}
+.sched td:first-child{white-space:nowrap;font-weight:600}
+.qa p.q{font-weight:600;margin:8pt 0 2pt}
+
+/* ---------- screen (in-site reader) ---------- */
+@media screen{
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--paper);font-size:16px;line-height:1.65;padding:18px 16px 60px;max-width:820px;margin:0 auto}
+  h1{font-size:34px}
+  h2{font-size:22px;padding:12px 14px;margin:44px 0 14px;border-radius:14px}
+  h2:first-of-type{margin-top:8px}
+  h3{font-size:19px;margin:28px 0 6px}
+  h4{font-size:16px}
+  code{font-size:.88em}
+  pre{font-size:13px;line-height:1.5;padding:12px 14px;border-radius:14px;overflow-x:auto;white-space:pre}
+  pre code{font-size:inherit}
+  .box{padding:10px 14px;border-radius:12px}
+  table{display:block;overflow-x:auto;font-size:14px}
+  .cover{padding:36px 0 10px}
+  .cover h1{font-size:40px}
+  .cover .sub{font-size:18px}
+}

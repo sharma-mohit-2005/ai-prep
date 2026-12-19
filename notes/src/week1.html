@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week 1 Notes: Python for AI + LLM Fundamentals</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<div class="cover">
+  <h1>Week 1 Notes</h1>
+  <div class="sub">Python for AI + LLM Fundamentals</div>
+  <div class="sub" style="font-size:12pt">Hinglish mein, theory + examples + exercises + project + resources</div>
+  <div class="meta">Job-Ready AI Engineer Roadmap &middot; Week 1 of 9</div>
+</div>
+
+<!-- ================= PART 0 ================= -->
+<h2>Part 0: Week 1 ka plan aur padhne ka tarika</h2>
+
+<h3>Is hafte ka goal</h3>
+<p>Week 1 ke end tak aapko 3 cheezein aani chahiye:</p>
+<ol>
+<li><b>Python ki "AI-engineer wali" basics</b>: type hints, Pydantic, async/await, pytest, uv, HTTPX. Ye sab baad mein har project mein aayenge.</li>
+<li><b>LLM kaise kaam karta hai</b>: token, embedding, attention, transformer, sampling, context window. Interview mein ye sabse pehle puchha jaata hai.</li>
+<li><b>Ek chhota working app</b>: LLM API ko call karne wala streaming chatbot (CLI + FastAPI) jo GitHub par push ho.</li>
+</ol>
+
+<h3>7-din ka schedule (roz 4-5 ghante)</h3>
+<table class="sched">
+<tr><th>Din</th><th>Kya karna hai</th><th>Is PDF ka part</th></tr>
+<tr><td>Day 1</td><td>Setup (uv, VS Code, API keys) + Python refresh: type hints + Pydantic</td><td>Part 1, 2</td></tr>
+<tr><td>Day 2</td><td>async/await + HTTPX + pytest</td><td>Part 1</td></tr>
+<tr><td>Day 3</td><td>FastAPI basics (routes, validation, response model)</td><td>Part 3</td></tr>
+<tr><td>Day 4</td><td>Karpathy "Intro to LLMs" + LLM basics + tokenization</td><td>Part 4, 5</td></tr>
+<tr><td>Day 5</td><td>Embeddings, attention, transformer (3Blue1Brown + Illustrated Transformer)</td><td>Part 6, 7</td></tr>
+<tr><td>Day 6</td><td>Sampling + context window + project build karna shuru</td><td>Part 8, 9, 10</td></tr>
+<tr><td>Day 7</td><td>Project finish, GitHub push, interview Q&amp;A revise, weekly review</td><td>Part 10, 11</td></tr>
+</table>
+
+<h3>Padhne ka tarika (important)</h3>
+<ul>
+<li><b>Active learning:</b> video dekhte waqt pause karo aur khud code/likho. Sirf dekhne se kuch yaad nahi rehta.</li>
+<li><b>Feynman method:</b> har topic ke baad 60 second mein bina dekhe bolo. Jahan atko, wahi dobara padho.</li>
+<li><b>Exercises zaroor karo.</b> Har part ke end mein practice questions hain. Interview mein yahi cheezein live code karni padti hain.</li>
+<li>Har exercise ka code GitHub par ek repo <code>ai-week1</code> mein daalte jao.</li>
+</ul>
+
+<div class="box key"><b class="t">Is PDF ke boxes ka matlab</b>
+<b>Blue</b> = zaroori concept / yaad rakho &middot; <b>Green</b> = tip &middot; <b>Yellow</b> = galti jo log karte hain &middot; <b>Purple</b> = exercise
+</div>
+
+<!-- ================= PART 1 ================= -->
+<h2>Part 1: Python refresh (AI engineer ke liye)</h2>
+<p>Aap Android developer ho, to programming concepts aapko aate hain. Yahan sirf wo Python cheezein hain jo AI projects mein baar-baar aati hain.</p>
+
+<h3>1.1 uv: Python environment manager</h3>
+<p><b>Problem:</b> har project ko apni libraries chahiye (alag versions). Sab ek jagah install karoge to conflict hoga. Isliye <b>virtual environment</b> banate hain. <code>uv</code> ek bahut fast tool hai jo Python version, venv aur packages sab sambhalta hai (pip + venv + pyenv ka replacement).</p>
+
+<h4>Install (Windows PowerShell)</h4>
+<pre><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+uv --version</code></pre>
+
+<h4>Daily commands</h4>
+<pre><code>uv init ai-week1          # naya project folder banata hai
+cd ai-week1
+uv add openai httpx pydantic fastapi "uvicorn[standard]"   # packages add
+uv add --dev pytest       # sirf development ke liye
+uv run python main.py     # venv ke andar script chalao
+uv run pytest             # tests chalao
+uv sync                   # pyproject.toml se sab install (naye machine par)</code></pre>
+
+<div class="box tip"><b class="t">Tip</b>Aapke packages <code>pyproject.toml</code> mein likhe jaate hain aur exact versions <code>uv.lock</code> mein. Dono file GitHub par commit karo. <code>.venv/</code> folder commit mat karo (.gitignore mein daalo).</div>
+
+<h3>1.2 Type hints</h3>
+<p>Python dynamically typed hai, par AI projects mein hum <b>type hints</b> lagate hain taaki code padhna aasaan ho, editor autocomplete de, aur Pydantic/FastAPI inse validation kare. Hints runtime par enforce nahi hote (Pydantic enforce karta hai).</p>
+<pre><code>def total_cost(tokens: int, price_per_1m: float) -&gt; float:
+    return tokens / 1_000_000 * price_per_1m
+
+names: list[str] = ["a", "b"]
+scores: dict[str, float] = {"rag": 0.82}
+maybe: str | None = None          # str ya None (Python 3.10+)
+
+from typing import Literal, Callable
+Role = Literal["system", "user", "assistant"]   # sirf ye 3 values allowed
+
+def run(cb: Callable[[str], int]) -&gt; None: ...</code></pre>
+<div class="box warn"><b class="t">Galti</b>Samajhna ki <code>x: int = "hello"</code> error dega. Nahi dega! Python chalne dega. Error tab milega jab aap <code>mypy</code>/<code>pyright</code> chalao ya Pydantic se validate karo.</div>
+
+<h3>1.3 Pydantic: data validation (bahut important)</h3>
+<p><b>Kyun zaroori:</b> LLM ka output aur API ka input hamesha "untrusted" hota hai. Pydantic ek class ke through batata hai ki data kaisa dikhna chahiye, aur galat ho to clear error deta hai. Aage Structured Outputs, tool calling aur FastAPI sab Pydantic par chalte hain.</p>
+<pre><code>from pydantic import BaseModel, Field, ValidationError
+
+class Message(BaseModel):
+    role: Literal["system", "user", "assistant"]
+    content: str = Field(min_length=1)
+
+class ChatRequest(BaseModel):
+    messages: list[Message]
+    temperature: float = Field(0.7, ge=0, le=2)   # default 0.7, 0 se 2 ke beech
+    max_tokens: int | None = None
+
+# dict se banao (galat type ho to auto convert ya error)
+req = ChatRequest(messages=[{"role": "user", "content": "hi"}])
+print(req.temperature)          # 0.7
+print(req.model_dump())         # wapas dict
+print(req.model_dump_json())    # JSON string
+
+# JSON string se seedha validate (LLM output ke liye bahut kaam ka)
+raw = '{"messages":[{"role":"user","content":"hello"}],"temperature":5}'
+try:
+    ChatRequest.model_validate_json(raw)
+except ValidationError as e:
+    print(e)    # temperature 5 &gt; 2, isliye error</code></pre>
+<div class="box key"><b class="t">Interview line</b>"LLM se JSON mangta hoon to use hamesha Pydantic se validate karta hoon. Fail ho to error message ke saath dobara LLM ko bhejta hoon (generate, validate, repair loop)."</div>
+
+<div class="box ex"><b class="t">Exercise 1.A</b>Ek <code>Book</code> Pydantic model banao: <code>title</code> (str, min 1 char), <code>pages</code> (int, &gt;0), <code>tags</code> (list[str], default empty), <code>rating</code> (float 0-5, optional). Ek valid aur teen invalid examples try karo aur error padho.</div>
+
+<h3>1.4 async / await</h3>
+<p><b>Problem:</b> LLM API call mein 1-10 second lagte hain. Agar 10 calls sequentially karoge to 10x time. Is waqt mein CPU kuch nahi kar raha, bas network ka wait kar raha hai (I/O bound). <b>async</b> mein hum bolte hain "jab tak ye wait kar raha hai, doosra kaam karlo".</p>
+<p>Android analogy: jaise Kotlin coroutines (<code>suspend</code> / <code>await</code>).</p>
+<pre><code>import asyncio, time
+
+async def fake_llm_call(name: str, secs: float) -&gt; str:
+    await asyncio.sleep(secs)      # network wait ka simulation
+    return f"{name} done"
+
+async def main():
+    t = time.perf_counter()
+    # Sequential: 1 + 1 + 1 = 3 sec
+    # r = [await fake_llm_call(f"c{i}", 1) for i in range(3)]
+
+    # Concurrent: sab saath, total ~1 sec
+    r = await asyncio.gather(*(fake_llm_call(f"c{i}", 1) for i in range(3)))
+    print(r, round(time.perf_counter() - t, 1), "sec")
+
+asyncio.run(main())</code></pre>
+<h4>Rules</h4>
+<ul>
+<li><code>async def</code> function ko call karoge to coroutine milta hai; <code>await</code> lagane se chalta hai.</li>
+<li><code>await</code> sirf <code>async def</code> ke andar.</li>
+<li><code>asyncio.gather()</code> = kai tasks ek saath. <code>asyncio.Semaphore(n)</code> = ek saath maximum n (rate limit se bachne ke liye).</li>
+<li><b>Blocking code</b> (<code>time.sleep</code>, <code>requests.get</code>) async function ke andar mat chalao, poora event loop ruk jaata hai.</li>
+</ul>
+<pre><code>sem = asyncio.Semaphore(5)      # ek time par max 5 calls
+async def limited(i):
+    async with sem:
+        return await fake_llm_call(f"c{i}", 1)</code></pre>
+<div class="box ex"><b class="t">Exercise 1.B</b>20 fake LLM calls (har ek 1 sec) ko (a) sequential, (b) gather, (c) Semaphore(5) ke saath chalao. Time measure karo aur likho kyun alag aaya.</div>
+
+<h3>1.5 HTTPX: HTTP client</h3>
+<p>Kisi bhi API ko call karne ke liye. <code>requests</code> jaisa hai par async support karta hai. LLM APIs asal mein bas HTTP POST requests hain, SDK sirf wrapper hai.</p>
+<pre><code>import httpx
+
+# sync
+r = httpx.get("https://httpbin.org/get", params={"q": "ai"}, timeout=10)
+print(r.status_code, r.json())
+
+# async
+async def fetch():
+    async with httpx.AsyncClient(timeout=30) as client:
+        r = await client.post("https://httpbin.org/post", json={"hello": "world"})
+        r.raise_for_status()          # 4xx/5xx par exception
+        return r.json()</code></pre>
+<div class="box key"><b class="t">HTTP status codes jo yaad rakho</b>200 OK &middot; 400 bad request (aapki galti) &middot; 401 unauthorized (API key galat) &middot; 404 not found &middot; <b>429 rate limit (retry with backoff)</b> &middot; 500/503 server error (retry).</div>
+
+<h4>Raw HTTP se LLM call (taaki SDK ka jadoo samajh aaye)</h4>
+<pre><code>import os, httpx
+r = httpx.post(
+    "https://api.groq.com/openai/v1/chat/completions",
+    headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"},
+    json={"model": os.environ["GROQ_MODEL"],
+          "messages": [{"role": "user", "content": "Say hi in Hinglish"}]},
+    timeout=60,
+)
+print(r.json()["choices"][0]["message"]["content"])</code></pre>
+
+<h3>1.6 pytest: testing</h3>
+<p>AI apps mein bhi normal code (parsing, cost calculation, validation) test hota hai. Aage evals bhi isi mindset se banenge.</p>
+<pre><code># app.py
+def total_cost(tokens: int, price_per_1m: float) -&gt; float:
+    return tokens / 1_000_000 * price_per_1m
+
+# test_app.py
+import pytest
+from app import total_cost
+
+def test_basic():
+    assert total_cost(1_000_000, 2.0) == 2.0
+
+def test_zero():
+    assert total_cost(0, 5) == 0
+
+@pytest.mark.parametrize("tokens,price,expected", [(500_000, 2, 1.0), (2_000_000, 1, 2.0)])
+def test_many(tokens, price, expected):
+    assert total_cost(tokens, price) == expected
+
+def test_negative_raises():
+    with pytest.raises(ValueError):
+        total_cost(-1, 1)    # pehle function mein check likhna padega!</code></pre>
+<p>Chalane ke liye: <code>uv run pytest -v</code>. File ka naam <code>test_*.py</code> aur function <code>test_*</code> hona chahiye.</p>
+<div class="box ex"><b class="t">Exercise 1.C</b>Ek function <code>estimate_tokens(text) -&gt; int</code> banao (approx: len(text)/4). 4 tests likho: empty string, short, long, aur None par TypeError.</div>
+
+<h3>1.7 Environment variables aur secrets</h3>
+<p>API key kabhi code ya GitHub mein mat daalo. <code>.env</code> file mein rakho aur <code>.gitignore</code> mein <code>.env</code> likho.</p>
+<pre><code># .env
+GEMINI_API_KEY=your-key
+GROQ_API_KEY=your-key
+GROQ_MODEL=model-name-from-groq-docs
+
+# python
+import os
+from dotenv import load_dotenv     # uv add python-dotenv
+load_dotenv()
+key = os.environ["GROQ_API_KEY"]</code></pre>
+<div class="box warn"><b class="t">Galti</b>Key GitHub par push ho gayi to turant us key ko revoke/regenerate karo. Bots minutes mein scan karke use kar lete hain. Git history se delete karna kaafi nahi hota.</div>
+
+<!-- ================= PART 2 ================= -->
+<h2>Part 2: Setup checklist (Day 1)</h2>
+<ol>
+<li>Python 3.11+ aur <b>uv</b> install karo (Part 1.1).</li>
+<li>VS Code + extensions: Python, Pylance.</li>
+<li>GitHub par naya repo <code>ai-week1</code> banao, clone karo.</li>
+<li><b>Gemini API key:</b> Google AI Studio (<a href="https://ai.google.dev/gemini-api/docs">ai.google.dev/gemini-api/docs</a>) par login karke "Get API key". Free tier hai.</li>
+<li><b>Groq API key:</b> <a href="https://console.groq.com/docs/overview">console.groq.com</a> par sign up, API key banao. Free tier hai aur bahut fast.</li>
+<li>Dono keys <code>.env</code> mein rakho. Model ke naam dono sites ki "models" page se uthao, kyunki model names badalte rehte hain. Is PDF mein jaan-bujhkar model name env variable mein rakha hai.</li>
+<li>Test karo: Part 1.5 wala raw HTTP script chalao. Reply aa gaya to setup done.</li>
+</ol>
+
+<div class="box tip"><b class="t">Ek hi code, kai providers</b>Groq aur Gemini dono <b>OpenAI-compatible</b> endpoint dete hain. Matlab <code>openai</code> Python SDK mein sirf <code>base_url</code> aur <code>api_key</code> badalne se dono chal jaate hain. Hum isi trick se project banayenge.
+<br>Groq: <code>https://api.groq.com/openai/v1</code> &middot; Gemini: <code>https://generativelanguage.googleapis.com/v1beta/openai/</code></div>
+
+<!-- ================= PART 3 ================= -->
+<h2>Part 3: FastAPI basics</h2>
+<p>FastAPI Python ka web framework hai jisse hum API (backend) banate hain. AI apps mein LLM ko ek API ke peeche rakha jaata hai taaki frontend, mobile app (aapka Android app!) ya koi aur use kar sake.</p>
+
+<h3>3.1 Pehla endpoint</h3>
+<pre><code># main.py
+from fastapi import FastAPI
+app = FastAPI(title="AI Week1")
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}</code></pre>
+<pre><code>uv run uvicorn main:app --reload      # http://127.0.0.1:8000
+# docs: http://127.0.0.1:8000/docs  (auto Swagger UI)</code></pre>
+
+<h3>3.2 Request body aur response model (Pydantic)</h3>
+<pre><code>from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+
+class ChatOut(BaseModel):
+    reply: str
+    tokens_used: int
+
+@app.post("/chat", response_model=ChatOut)
+def chat(body: ChatIn):
+    if "bomb" in body.message.lower():
+        raise HTTPException(status_code=400, detail="Not allowed")
+    return ChatOut(reply=f"You said: {body.message}", tokens_used=5)</code></pre>
+<ul>
+<li>Request body galat ho (empty message) to FastAPI khud <b>422</b> deta hai, aapko code nahi likhna.</li>
+<li><code>response_model</code> ensure karta hai ki bahar sirf wahi fields jaayein jo aapne declare ki (secrets leak nahi hote).</li>
+<li><b>Path param:</b> <code>@app.get("/items/{item_id}")</code>, <b>Query param:</b> <code>/items?limit=10</code> (function argument).</li>
+</ul>
+
+<h3>3.3 sync vs async endpoint</h3>
+<ul>
+<li>Agar endpoint ke andar <code>await</code> karna hai (httpx.AsyncClient, async LLM client) to <code>async def</code> likho.</li>
+<li>Agar blocking library use kar rahe ho to plain <code>def</code> likho; FastAPI use thread pool mein chalata hai.</li>
+<li><b>Sabse badi galti:</b> <code>async def</code> ke andar blocking call (<code>time.sleep</code>, <code>requests.get</code>). Isse poora server ruk jaata hai.</li>
+</ul>
+
+<h3>3.4 Dependency injection (halka intro)</h3>
+<pre><code>from fastapi import Depends
+def get_client():
+    return make_llm_client()           # ek jagah banao, kahin bhi use karo
+
+@app.post("/chat")
+def chat(body: ChatIn, client = Depends(get_client)):
+    ...</code></pre>
+<p>Fayda: testing mein fake client daal sakte ho, config ek jagah rehta hai.</p>
+
+<h3>3.5 Testing endpoint</h3>
+<pre><code>from fastapi.testclient import TestClient
+from main import app
+client = TestClient(app)
+
+def test_health():
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}
+
+def test_chat_validation():
+    r = client.post("/chat", json={"message": ""})
+    assert r.status_code == 422</code></pre>
+
+<div class="box ex"><b class="t">Exercise 3.A</b>Ek <code>/count</code> endpoint banao jo <code>text</code> leta hai aur <code>{"chars": n, "words": m, "approx_tokens": k}</code> return kare (response model ke saath). Empty text par 422 aur 5000 chars se zyada par 400 do. Do tests likho.</div>
+
+<!-- ================= PART 4 ================= -->
+<h2>Part 4: LLM kya hota hai (core idea)</h2>
+<h3>4.1 Ek line mein</h3>
+<div class="box key"><b class="t">Definition</b>LLM ek bahut bada neural network hai jo <b>text ka agla token predict</b> karta hai. Bas itna. Jo bhi "intelligence" dikhti hai wo is simple task ko billions of examples par seekhne se aati hai.</div>
+
+<p>Example: "Aaj mausam bahut" &rarr; model har possible next token ko ek probability deta hai: "accha" (35%), "garam" (30%), "kharab" (10%)... Phir ek token chunta hai, usse input mein jod deta hai, aur dobara predict karta hai. Ye loop chalta rehta hai jab tak ek stop token na aa jaye. Isse <b>autoregressive generation</b> kehte hain.</p>
+
+<pre><code>Input : "Aaj mausam bahut"
+Step 1: model -&gt; probabilities {" accha":.35, " garam":.30, ...} -&gt; chuna " garam"
+Step 2: "Aaj mausam bahut garam" -&gt; probabilities {" hai":.8, ...} -&gt; chuna " hai"
+Step 3: ... -&gt; "&lt;end&gt;" token -&gt; ruk gaya</code></pre>
+
+<h3>4.2 LLM kya nahi hai</h3>
+<ul>
+<li>Database nahi hai: facts "yaad" hain par pakke nahi, isliye <b>hallucination</b> hoti hai.</li>
+<li>Internet par live search nahi karta (jab tak tool na do).</li>
+<li>Har baar naye sire se shuru hota hai. Chat ki memory model mein nahi, <b>aapke app ke messages list mein</b> hoti hai jo har baar poori bhejni padti hai (API stateless hai).</li>
+<li>Calculator nahi hai: bade maths mein galat ho sakta hai.</li>
+</ul>
+
+<h3>4.3 Training ke stages (bird's-eye)</h3>
+<table>
+<tr><th>Stage</th><th>Kya hota hai</th><th>Output</th></tr>
+<tr><td>Pretraining</td><td>Internet-scale text par next-token prediction. Mahino, hazaron GPUs.</td><td>Base model (text complete karta hai, instructions follow nahi karta)</td></tr>
+<tr><td>SFT (supervised fine-tuning)</td><td>Human-written (instruction, answer) examples par train</td><td>Instruction-following model</td></tr>
+<tr><td>Preference tuning (RLHF / DPO)</td><td>Insaanon ne 2 answers mein se behtar chuna, model usi taraf jhukta hai</td><td>Helpful, safe chat model</td></tr>
+</table>
+<p class="small">RLHF/DPO ki detail Week 8 mein. Abhi sirf itna samjho ki ChatGPT jaise models in teeno stages se guzarte hain.</p>
+
+<h3>4.4 Parameters aur model size</h3>
+<p>"Llama 8B" matlab 8 billion parameters (weights). Zyada parameters = zyada capacity par zyada memory aur cost. Ek 8B model 16-bit mein ~16 GB leta hai (8B x 2 bytes). Isliye Week 8 mein quantization (4-bit karke ~4-5 GB) padhenge.</p>
+
+<div class="box ex"><b class="t">Exercise 4.A</b>Kisi LLM se pucho: "Mera pichla message kya tha?" naye chat mein, phir same chat mein. Phir API se do calls karo: pehli mein "Mera naam Rahul hai", doosri mein sirf "Mera naam kya hai?" (history ke bina). Observe karo aur likho kyun jawab nahi mila. (Hint: stateless API.)</div>
+
+<!-- ================= PART 5 ================= -->
+<h2>Part 5: Tokenization</h2>
+<h3>5.1 Token kya hota hai</h3>
+<p>Model text nahi, <b>numbers</b> samajhta hai. Text ko chhote tukdon (tokens) mein todte hain, aur har token ko ek integer ID dete hain. Token = word nahi hota; kabhi poora word, kabhi word ka hissa, kabhi ek character ya space.</p>
+<pre><code>"Hello world"      -&gt; ["Hello", " world"]        -&gt; [9906, 1917]   (IDs example hain)
+"unbelievable"     -&gt; ["un", "believ", "able"]
+"namaste doston"   -&gt; ["nam", "aste", " dost", "on"]   (Hinglish zyada tokens leta hai)
+"नमस्ते"            -&gt; kai chhote byte-level tokens</code></pre>
+<div class="box key"><b class="t">Rule of thumb</b>English mein 1 token &asymp; 4 characters &asymp; 0.75 word. Hindi (Devanagari) aur Hinglish mein usually <b>zyada tokens</b> lagte hain, matlab zyada cost aur kam context.</div>
+
+<h3>5.2 Tokenization kyun zaroori hai (engineer ke liye)</h3>
+<ul>
+<li><b>Cost:</b> pricing "per 1M tokens" hoti hai (input aur output ke alag rate).</li>
+<li><b>Latency:</b> output tokens ek-ek karke bante hain, zyada tokens = zyada time.</li>
+<li><b>Context limit:</b> window tokens mein napi jaati hai.</li>
+<li><b>Weird failures:</b> model "strawberry mein kitne r" mein galat ho sakta hai kyunki wo letters nahi, tokens dekhta hai.</li>
+</ul>
+
+<h3>5.3 BPE (Byte Pair Encoding): tokenizer kaise banta hai</h3>
+<p>Idea: sabse common pairs ko baar-baar merge karke naye token banao.</p>
+<h4>Chhota example</h4>
+<p>Corpus: <code>low low low lower lowest</code> (har word ko characters mein todo)</p>
+<pre><code>Start : l o w | l o w | l o w | l o w e r | l o w e s t
+Count : (l,o)=5, (o,w)=5 ... sabse common pair (l,o) -&gt; merge -&gt; "lo"
+Step 1: lo w | lo w | lo w | lo w e r | lo w e s t
+Step 2: (lo,w)=5 -&gt; merge -&gt; "low"
+Step 3: low | low | low | low e r | low e s t
+Step 4: (e,r)? (e,s)? count 1 each... jab tak vocabulary size target na ho, merge chalte raho</code></pre>
+<p>Final vocabulary mein "low" ek token ban gaya. Real models mein vocabulary ~32k se 200k tokens ki hoti hai aur <b>byte-level BPE</b> use hota hai (koi bhi text, emoji tak, represent ho jaata hai, "unknown token" nahi aata).</p>
+
+<h3>5.4 Hands-on: tiktoken se dekho</h3>
+<pre><code>uv add tiktoken
+
+import tiktoken
+enc = tiktoken.get_encoding("cl100k_base")
+for s in ["Hello world", "Namaste doston, kaise ho?", "नमस्ते दोस्तों", "strawberry"]:
+    ids = enc.encode(s)
+    print(len(ids), [enc.decode([i]) for i in ids])</code></pre>
+<p>Browser mein bhi dekh sakte ho: <a href="https://tiktokenizer.vercel.app/">tiktokenizer.vercel.app</a>. Alag models ke tokenizers alag hote hain, isliye same text ka token count alag aata hai.</p>
+
+<div class="box ex"><b class="t">Exercise 5.A</b>5 sentences lo: English, Hinglish, Hindi, Python code, aur ek emoji wali line. Har ek ke liye characters, words aur tokens count karo aur ek table banao. Kaunsi language sabse "mehngi" nikli?</div>
+<div class="box ex"><b class="t">Exercise 5.B</b>Cost calculator likho: <code>cost(input_tokens, output_tokens, in_price, out_price)</code> (prices per 1M tokens). Calculate karo ki 1000 users roz 20 messages (har ek ~300 input + 200 output tokens) bhejein to monthly kitna kharcha, agar price $0.15 input aur $0.60 output per 1M ho.</div>
+<div class="box ex"><b class="t">Exercise 5.C (optional, challenge)</b>Chhota BPE khud implement karo: ek text par pairs count karo, sabse common pair merge karo, 10 baar repeat. Karpathy ka tokenizer video iske liye best hai.</div>
+
+<!-- ================= PART 6 ================= -->
+<h2>Part 6: Embeddings</h2>
+<h3>6.1 Idea</h3>
+<p>Token ID (jaise 9906) ek number hai par uska koi "meaning" nahi hota. Model har token ko ek <b>vector</b> (numbers ki list, jaise 768 ya 4096 numbers) se badalta hai. Ye vector meaning capture karta hai. Training ke dauran model khud sikhta hai ki similar meaning wale words ke vectors paas-paas hon.</p>
+<pre><code>"king"  -&gt; [0.21, -0.5, 0.88, ...]
+"queen" -&gt; [0.19, -0.48, 0.90, ...]    # king ke bahut paas
+"apple" -&gt; [-0.7, 0.3, 0.1, ...]      # door
+
+Famous example:  vector("king") - vector("man") + vector("woman") ~ vector("queen")</code></pre>
+<p>Aap isko ek <b>map</b> ki tarah socho: har word ek point hai aur similar words ek-doosre ke neighbour hain, bas ye map 768+ dimensions ka hai.</p>
+
+<h3>6.2 Similarity kaise napte hain: cosine similarity</h3>
+<p>Do vectors ke beech ka angle dekhte hain. Same direction = similar (score 1), alag = 0, ulta = -1.</p>
+<pre><code>cos(a, b) = (a . b) / (|a| * |b|)
+
+import numpy as np
+def cosine(a, b):
+    a, b = np.array(a), np.array(b)
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+print(cosine([1, 0], [1, 0]))    # 1.0  (same)
+print(cosine([1, 0], [0, 1]))    # 0.0  (unrelated)
+print(cosine([1, 0], [-1, 0]))   # -1.0 (opposite)</code></pre>
+
+<h3>6.3 Do jagah embeddings aate hain</h3>
+<ol>
+<li><b>Model ke andar:</b> pehli layer token ID ko vector mein badalti hai (embedding table / lookup).</li>
+<li><b>Embedding models (alag):</b> poora sentence/document ka ek vector banate hain, jo <b>semantic search aur RAG</b> mein use hota hai (Week 3-4). Wahan "meaning se search" hota hai, keyword se nahi.</li>
+</ol>
+<div class="box warn"><b class="t">Galti</b>Do alag embedding models ke vectors ko kabhi mix mat karo. Har model ka apna "map" hota hai. Documents aur query dono same model se embed hone chahiye.</div>
+
+<div class="box ex"><b class="t">Exercise 6.A</b>Chhote vectors (2D) haath se banao: cat=[0.9,0.1], dog=[0.8,0.2], car=[0.1,0.9]. Cosine similarity nikalo (cat-dog, cat-car) code se aur dekho kaunsa zyada hai.</div>
+<div class="box ex"><b class="t">Exercise 6.B</b>Ek embedding API use karo (Gemini embeddings docs ya <code>sentence-transformers</code> ka <code>all-MiniLM-L6-v2</code>). 6 sentences embed karo (2 cricket, 2 cooking, 2 coding) aur pairwise similarity matrix print karo. Kya same-topic sentences ka score zyada aaya?</div>
+
+<!-- ================= PART 7 ================= -->
+<h2>Part 7: Attention aur Transformer</h2>
+<h3>7.1 RNN ki problem (transformer kyun aaya)</h3>
+<table>
+<tr><th>RNN / LSTM</th><th>Transformer</th></tr>
+<tr><td>Words ek-ek karke process (sequential), GPU ka fayda nahi</td><td>Saare tokens <b>parallel</b> process, GPUs par bahut fast training</td></tr>
+<tr><td>Lambe sentence mein shuru ki baat bhool jaata hai (vanishing gradient)</td><td>Kisi bhi token ko directly kisi bhi doosre token se jod sakta hai (attention)</td></tr>
+<tr><td>Ek fixed-size hidden state mein sab dabana padta hai</td><td>Har token ke paas poore context tak direct access</td></tr>
+</table>
+<p>Paper: <i>"Attention Is All You Need"</i> (2017). Isi ne GPT, Claude, Gemini, Llama sab ki neev rakhi.</p>
+
+<h3>7.2 Self-attention: intuition</h3>
+<p>Sentence: <i>"Rahul ne Amit ko kitab di kyunki <b>wo</b> bimar tha."</i> "wo" kaun hai? Insaan context se samajh leta hai. Attention model ko yehi karne deta hai: har token <b>baaki tokens ko dekhkar decide karta hai ki kis par kitna dhyan dena hai</b>, aur unki information mila leta hai.</p>
+
+<h3>7.3 Q, K, V (Query, Key, Value)</h3>
+<p>Har token ke embedding se 3 vectors bante hain (3 alag learnable matrices se multiply karke):</p>
+<ul>
+<li><b>Query (Q):</b> "Main kya dhoondh raha hoon?"</li>
+<li><b>Key (K):</b> "Mere paas kya information hai (label)?"</li>
+<li><b>Value (V):</b> "Agar tum mujhe chuno, to ye asli content hai jo main dunga."</li>
+</ul>
+<p>Library analogy: Query = aapka search question, Key = book ka title/label, Value = book ka content. Jis book ka label query se match kare, uska content zyada utha lo.</p>
+
+<div class="box key"><b class="t">Formula (yaad rakho)</b>
+Attention(Q, K, V) = softmax( Q K<sup>T</sup> / &radic;d<sub>k</sub> ) V
+</div>
+
+<h4>Step-by-step</h4>
+<ol>
+<li><b>Score:</b> Q aur K ka dot product. Har token ka har doosre token se "match score" milta hai.</li>
+<li><b>Scale:</b> &radic;d<sub>k</sub> se divide, taaki numbers bade na ho jaayein (warna softmax ek hi value par atak jaata hai).</li>
+<li><b>Softmax:</b> scores ko probabilities (sum = 1) mein badlo. Ye <i>attention weights</i> hain.</li>
+<li><b>Weighted sum:</b> in weights se V vectors ka average lo. Ye us token ka naya, context-aware vector hai.</li>
+</ol>
+
+<h4>Chhota numeric example (2 tokens)</h4>
+<pre><code>Maan lo d_k = 2. Token A aur B.
+Q_A = [1, 0]    K_A = [1, 0]   K_B = [0, 1]
+V_A = [10, 0]   V_B = [0, 10]
+
+Score(A->A) = Q_A . K_A = 1     Score(A->B) = Q_A . K_B = 0
+Scale (/sqrt(2)=1.41):  [0.71, 0.0]
+Softmax: e^0.71=2.03, e^0=1  -> [0.67, 0.33]
+
+New vector for A = 0.67*V_A + 0.33*V_B = [6.7, 3.3]
+-> A ne zyada dhyan khud par (0.67) aur kuch B par (0.33) diya.</code></pre>
+
+<h4>Code (numpy mein 10 line)</h4>
+<pre><code>import numpy as np
+def softmax(x):
+    e = np.exp(x - x.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)
+
+def attention(Q, K, V, causal=True):
+    d = Q.shape[-1]
+    scores = Q @ K.T / np.sqrt(d)
+    if causal:                                   # future tokens ko mask karo
+        mask = np.triu(np.ones_like(scores), k=1).astype(bool)
+        scores = np.where(mask, -1e9, scores)
+    w = softmax(scores)
+    return w @ V, w
+
+Q = K = V = np.random.randn(4, 8)     # 4 tokens, 8-dim
+out, weights = attention(Q, K, V)
+print(weights.round(2))               # lower-triangular matrix dikhega</code></pre>
+
+<h3>7.4 Causal (masked) attention</h3>
+<p>GPT jaise models next token predict karte hain, isliye training mein token ko <b>aage ke tokens dekhne nahi dete</b> (warna cheating ho jayegi). Isko causal mask kehte hain: token i sirf 0..i tak dekh sakta hai. Upar ke code mein <code>np.triu</code> wahi karta hai.</p>
+
+<h3>7.5 Multi-head attention</h3>
+<p>Ek attention "head" ek hi tarah ka relation pakad paata hai. Isliye 8, 16, 32+ heads <b>parallel</b> chalate hain, har ek apne Q/K/V matrices ke saath. Ek head grammar dekh sakta hai, doosra "wo" ka referent, teesra nearby words. Sabke outputs jod (concatenate) kar ek final linear layer se milaate hain.</p>
+
+<h3>7.6 Positional encoding</h3>
+<p>Attention mein tokens ka <b>order</b> ka koi idea nahi hota (wo sirf set dekhta hai). "Dog bites man" aur "Man bites dog" same lagenge. Isliye har token ke embedding mein <b>position ki information</b> jodte hain.</p>
+<ul>
+<li><b>Sinusoidal (original paper):</b> fixed sin/cos waves. PE(pos, 2i) = sin(pos / 10000<sup>2i/d</sup>), PE(pos, 2i+1) = cos(...)</li>
+<li><b>Learned positions:</b> position ka alag embedding sikha jaata hai (GPT-2).</li>
+<li><b>RoPE (Rotary):</b> aajkal ke zyadatar models (Llama, etc.) mein; Q aur K ko position ke hisaab se rotate karta hai. Relative distance achha handle hota hai aur context extend karna aasaan.</li>
+</ul>
+
+<h3>7.7 Poora transformer block</h3>
+<pre><code>Input tokens
+  -&gt; Token embeddings + positional info
+  -&gt; [ Transformer block ] x N   (N = 12, 32, 80+ layers)
+       1. Multi-head self-attention  (tokens ek-doosre se baat karte hain)
+       2. Add &amp; LayerNorm            (residual connection: input wapas jodo)
+       3. Feed-forward network (MLP) (har token alone par sochta hai; yahin zyada parameters)
+       4. Add &amp; LayerNorm
+  -&gt; Final linear layer + softmax -&gt; agle token ki probabilities (poori vocab par)</code></pre>
+<p><b>Decoder-only</b> (GPT, Claude, Llama) = sirf upar wala stack with causal mask. Aajkal ke chat LLMs lagbhag sab decoder-only hain.</p>
+
+<h3>7.8 Dense vs MoE (halka sa)</h3>
+<p><b>Mixture of Experts:</b> MLP ke kai "experts" hote hain par har token sirf 2 expert se guzarta hai. Total parameters bade, par <i>active</i> parameters kam, isliye cheap aur fast. Details aage.</p>
+
+<div class="box ex"><b class="t">Exercise 7.A</b>Upar wala <code>attention()</code> function chalao 5 tokens ke saath, <code>causal=True</code> aur <code>False</code> dono. Weights matrix print karke samjhao ki fark kya hai.</div>
+<div class="box ex"><b class="t">Exercise 7.B (haath se)</b>3 tokens, d=2, Q=K=V=[[1,0],[0,1],[1,1]]. Poora attention (scale + softmax + weighted sum) kaagaz par nikalo, phir code se check karo.</div>
+<div class="box ex"><b class="t">Exercise 7.C (explain)</b>Bina dekhe 90 second mein bolo: "Transformer RNN se behtar kyun hai?" aur "Q, K, V kya hain?". Voice record karke sunno.</div>
+
+<!-- ================= PART 8 ================= -->
+<h2>Part 8: Sampling / generation parameters</h2>
+<p>Model har step par poori vocabulary par probabilities deta hai. <b>Sampling</b> decide karta hai ki unme se kaunsa token chunna hai. Ye parameters aapke API call mein aate hain.</p>
+
+<h3>8.1 Logits aur softmax</h3>
+<p>Model pehle <b>logits</b> (raw scores) deta hai, softmax unhe probabilities banata hai.</p>
+
+<h3>8.2 Temperature</h3>
+<p>Logits ko temperature T se divide karke softmax lagate hain: <code>softmax(logits / T)</code>.</p>
+<pre><code>Tokens   : "accha"  "garam"  "kharab"
+Logits   : 2.0      1.5      0.5
+T = 1.0  : 0.55     0.33     0.12     (normal)
+T = 0.2  : 0.92     0.08     0.00     (sharp, almost always "accha")
+T = 2.0  : 0.44     0.35     0.21     (flat, random)</code></pre>
+<ul>
+<li><b>Low (0 - 0.3):</b> deterministic, facts, extraction, code, classification.</li>
+<li><b>Medium (0.5 - 0.8):</b> general chat.</li>
+<li><b>High (1.0+):</b> creative writing, brainstorming.</li>
+</ul>
+<div class="box warn"><b class="t">Dhyan</b>Temperature 0 bhi 100% same output ki guarantee nahi deta (GPU floating point, batching). Aur kuch reasoning models temperature set karne nahi dete.</div>
+
+<h3>8.3 Top-k aur Top-p (nucleus)</h3>
+<ul>
+<li><b>Top-k:</b> sirf top k tokens mein se chuno (k=40). Baaki ki probability 0.</li>
+<li><b>Top-p:</b> sabse probable tokens ko tab tak lo jab tak unki total probability p (jaise 0.9) na ho jaye. Dynamic hai: jab model sure ho to kam tokens, jab unsure ho to zyada.</li>
+</ul>
+<pre><code>Probs sorted: accha .55, garam .30, kharab .10, ajeeb .04, xyz .01
+top_p = 0.9 -&gt; accha + garam + kharab (.95 &gt;= .9) rakho, baaki hatao, phir renormalize</code></pre>
+<p>Practical advice: ya to temperature badlo ya top_p, dono ek saath nahi.</p>
+
+<h3>8.4 Doosre parameters</h3>
+<table>
+<tr><th>Parameter</th><th>Kaam</th></tr>
+<tr><td><code>max_tokens</code></td><td>Output ki upper limit (cost aur latency control)</td></tr>
+<tr><td><code>stop</code></td><td>Is string par generation ruk jaaye</td></tr>
+<tr><td><code>frequency_penalty / presence_penalty</code></td><td>Repetition kam karne ke liye</td></tr>
+<tr><td><code>seed</code></td><td>Reproducibility ki koshish (guarantee nahi)</td></tr>
+</table>
+
+<h3>8.5 Code: sampling khud likho</h3>
+<pre><code>import numpy as np
+def sample(logits, T=1.0, top_p=1.0, rng=np.random.default_rng()):
+    p = np.exp((np.array(logits) / T) - np.max(np.array(logits) / T))
+    p /= p.sum()
+    idx = np.argsort(-p)
+    csum = np.cumsum(p[idx])
+    keep = idx[: np.searchsorted(csum, top_p) + 1]
+    q = np.zeros_like(p); q[keep] = p[keep]; q /= q.sum()
+    return rng.choice(len(p), p=q)
+
+logits = [2.0, 1.5, 0.5, -1.0]
+for T in (0.2, 1.0, 2.0):
+    picks = [sample(logits, T=T) for _ in range(1000)]
+    print(T, np.bincount(picks, minlength=4) / 1000)</code></pre>
+<div class="box ex"><b class="t">Exercise 8.A</b>Ek hi prompt ("Ek chhoti kahani likho 2 line mein") ko API se temperature 0, 0.7, 1.5 par 3-3 baar chalao. Outputs compare karke likho kya notice kiya.</div>
+<div class="box ex"><b class="t">Exercise 8.B</b>Ek prompt jisme exact JSON chahiye, usko temperature 1.5 par try karo. Kitni baar format toota? Isse samjho kyun extraction ke liye low temperature use karte hain.</div>
+
+<!-- ================= PART 9 ================= -->
+<h2>Part 9: Context window</h2>
+<h3>9.1 Kya hai</h3>
+<p>Context window = ek call mein model <b>maximum kitne tokens (input + output milake)</b> dekh sakta hai. Jaise 128k, 200k, 1M tokens. Isme sab aata hai: system prompt, poori chat history, tools ki definitions, documents, aur model ka jawab.</p>
+
+<div class="box key"><b class="t">Yaad rakho</b><b>Context &ne; Knowledge &ne; Memory.</b> Knowledge = model ke weights (training se). Context = is call mein jo bheja gaya. Memory = aapke app ne kahin save kiya aur agle call mein context mein daala.</div>
+
+<h3>9.2 Chat app mein kya hota hai</h3>
+<pre><code>Call 1: [system] + [user1]                         -&gt; assistant1
+Call 2: [system] + [user1, assistant1, user2]       -&gt; assistant2
+Call 3: [system] + [user1..assistant2, user3]       -&gt; assistant3   (history badhti jaati hai)</code></pre>
+<p>Har call mein poori history dobara bheji jaati hai, to <b>cost aur latency badhte jaate hain</b>. Isliye lambi chats mein summarize ya purani history trim karte hain.</p>
+
+<h3>9.3 Long context ke problems</h3>
+<ul>
+<li><b>Lost in the middle:</b> model shuru aur ant ki information zyada achhe se use karta hai, beech ki kam.</li>
+<li><b>Context rot:</b> context jitna lamba, quality utni girti hai.</li>
+<li><b>Cost:</b> har input token ka paisa lagta hai.</li>
+<li>Isliye sab kuch daal dene ke bajay <b>sahi cheez dhoondh ke daalna</b> (RAG, Week 3-4).</li>
+</ul>
+
+<h3>9.4 Simple history trimming</h3>
+<pre><code>import tiktoken
+enc = tiktoken.get_encoding("cl100k_base")
+def count(msgs): return sum(len(enc.encode(m["content"])) for m in msgs)
+
+def trim(messages, limit=3000):
+    system, rest = messages[0], messages[1:]
+    while rest and count([system] + rest) &gt; limit:
+        rest.pop(0)              # sabse purana message hatao
+    return [system] + rest</code></pre>
+<div class="box ex"><b class="t">Exercise 9.A</b>Apne chatbot mein <code>trim()</code> lagao aur limit 500 tokens rakho. 15 message baat karo aur check karo bot ne purani baatein bhool gayi ya nahi.</div>
+
+<!-- ================= PART 10 ================= -->
+<h2>Part 10: Project: Streaming chatbot (CLI + FastAPI)</h2>
+<p><b>Goal:</b> LLM API ko call karne wala streaming chatbot jisme conversation state ho. GitHub par push hoga. Ye Week 1 ka "Build" item hai.</p>
+
+<h3>10.1 Folder structure</h3>
+<pre><code>ai-week1/
+  pyproject.toml
+  .env              # (gitignore mein)
+  .gitignore
+  README.md
+  src/
+    llm.py          # client + stream function
+    cli.py          # terminal chat
+    api.py          # FastAPI server
+  tests/
+    test_llm.py</code></pre>
+
+<h3>10.2 llm.py: client aur streaming</h3>
+<pre><code># src/llm.py
+import os
+from dotenv import load_dotenv
+from openai import OpenAI          # uv add openai
+
+load_dotenv()
+
+PROVIDERS = {
+    "groq": {
+        "base_url": "https://api.groq.com/openai/v1",
+        "key": "GROQ_API_KEY", "model": "GROQ_MODEL",
+    },
+    "gemini": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "key": "GEMINI_API_KEY", "model": "GEMINI_MODEL",
+    },
+}
+
+def get_client(provider: str = "groq"):
+    cfg = PROVIDERS[provider]
+    client = OpenAI(base_url=cfg["base_url"], api_key=os.environ[cfg["key"]])
+    return client, os.environ[cfg["model"]]
+
+def stream_chat(messages, provider="groq", temperature=0.7, max_tokens=500):
+    """Tokens ko ek-ek karke yield karta hai."""
+    client, model = get_client(provider)
+    stream = client.chat.completions.create(
+        model=model, messages=messages, temperature=temperature,
+        max_tokens=max_tokens, stream=True,
+    )
+    for chunk in stream:
+        if not chunk.choices:
+            continue
+        piece = chunk.choices[0].delta.content
+        if piece:
+            yield piece</code></pre>
+
+<h3>10.3 cli.py: terminal chat with memory</h3>
+<pre><code># src/cli.py
+import sys, time
+from llm import stream_chat
+
+SYSTEM = "You are a helpful assistant. Reply in simple Hinglish."
+
+def main(provider="groq"):
+    messages = [{"role": "system", "content": SYSTEM}]
+    print("Chat shuru! 'exit' likho band karne ke liye.\n")
+    while True:
+        user = input("You: ").strip()
+        if user.lower() in {"exit", "quit"}:
+            break
+        if not user:
+            continue
+        messages.append({"role": "user", "content": user})
+        print("Bot: ", end="", flush=True)
+        t0, first, reply = time.perf_counter(), None, ""
+        for piece in stream_chat(messages, provider):
+            if first is None:
+                first = time.perf_counter() - t0      # TTFT
+            print(piece, end="", flush=True)
+            reply += piece
+        total = time.perf_counter() - t0
+        print(f"\n[ttft {first:.2f}s | total {total:.2f}s]\n")
+        messages.append({"role": "assistant", "content": reply})   # history save
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) &gt; 1 else "groq")</code></pre>
+<p>Chalao: <code>uv run python src/cli.py groq</code></p>
+<div class="box key"><b class="t">TTFT</b>Time To First Token = pehla token aane mein kitna time laga. Streaming ka fayda: user ko poora jawab ka wait nahi karna padta, pehla token jaldi dikhta hai (perceived latency kam).</div>
+
+<h3>10.4 api.py: FastAPI server with streaming</h3>
+<pre><code># src/api.py
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+from llm import stream_chat
+
+app = FastAPI(title="Week1 Chat API")
+SESSIONS: dict[str, list[dict]] = {}       # in-memory (restart par ud jaayega)
+SYSTEM = {"role": "system", "content": "You are a helpful assistant. Reply in simple Hinglish."}
+
+class ChatIn(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64)
+    message: str = Field(min_length=1, max_length=4000)
+    provider: str = "groq"
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.post("/chat/stream")
+def chat_stream(body: ChatIn):
+    history = SESSIONS.setdefault(body.session_id, [SYSTEM])
+    history.append({"role": "user", "content": body.message})
+
+    def gen():
+        reply = ""
+        for piece in stream_chat(history, body.provider):
+            reply += piece
+            yield piece
+        history.append({"role": "assistant", "content": reply})
+
+    return StreamingResponse(gen(), media_type="text/plain")
+
+@app.delete("/chat/{session_id}")
+def reset(session_id: str):
+    SESSIONS.pop(session_id, None)
+    return {"ok": True}</code></pre>
+<pre><code>uv run uvicorn src.api:app --reload      # agar import error aaye to folder se "cd src" karke uvicorn api:app
+# test (PowerShell):
+curl.exe -N -X POST http://127.0.0.1:8000/chat/stream -H "Content-Type: application/json" -d "{\"session_id\":\"a\",\"message\":\"Hi\"}"</code></pre>
+
+<h3>10.5 Tests (LLM call ke bina)</h3>
+<pre><code># tests/test_llm.py
+import sys; sys.path.insert(0, "src")
+from fastapi.testclient import TestClient
+import api
+
+def fake_stream(messages, provider="groq", **kw):
+    yield "Hello "; yield "world"
+
+def test_chat_stream(monkeypatch):
+    monkeypatch.setattr(api, "stream_chat", fake_stream)
+    c = TestClient(api.app)
+    r = c.post("/chat/stream", json={"session_id": "t1", "message": "hi"})
+    assert r.status_code == 200 and r.text == "Hello world"
+    assert len(api.SESSIONS["t1"]) == 3        # system + user + assistant
+
+def test_validation():
+    c = TestClient(api.app)
+    assert c.post("/chat/stream", json={"session_id": "t", "message": ""}).status_code == 422</code></pre>
+
+<h3>10.6 README mein kya likho</h3>
+<ul>
+<li>Ye kya karta hai (2 lines) + demo GIF/screenshot</li>
+<li>Setup steps (uv sync, .env.example, run commands)</li>
+<li>Architecture: CLI/API &rarr; llm.py &rarr; provider (Groq/Gemini)</li>
+<li>Kya seekha / kya toota (ye interview mein kaam aata hai)</li>
+</ul>
+
+<h3>10.7 Bonus (agar time bache)</h3>
+<ul>
+<li>Token usage aur approx cost har reply ke baad print karo (response ke <code>usage</code> field se; stream mein usage alag option se aata hai, docs dekho).</li>
+<li>Provider switch (<code>groq</code> vs <code>gemini</code>) aur dono ki speed compare karo.</li>
+<li>History trimming (Part 9.4) lagao.</li>
+<li>Ek simple HTML page banao jo <code>fetch()</code> se stream padhe.</li>
+</ul>
+
+<div class="box tip"><b class="t">Done ki definition</b>(1) CLI se multi-turn chat chalti hai. (2) API se streaming milti hai. (3) 2+ tests pass. (4) .env commit nahi hua. (5) README + GitHub push. Tracker mein "Build" tick karo.</div>
+
+<!-- ================= PART 11 ================= -->
+<h2>Part 11: Interview Q&amp;A aur revision</h2>
+<h3>11.1 Is hafte ke 15 interview sawal (short answers)</h3>
+<div class="qa">
+<p class="q">1. LLM kaise kaam karta hai?</p>
+<p>Ye ek transformer-based neural network hai jo input tokens dekhkar agle token ki probability distribution nikalta hai, ek token sample karta hai, usse input mein jodta hai aur repeat karta hai (autoregressive). Pehle bade text par pretrain, phir SFT aur preference tuning se chat-friendly banta hai.</p>
+<p class="q">2. Tokenization kya hai aur kyun zaroori?</p>
+<p>Text ko sub-word units mein todke integer IDs banana (BPE). Model numbers par chalta hai. Cost, latency aur context limit tokens mein napi jaati hai, aur non-English text zyada tokens leta hai.</p>
+<p class="q">3. BPE kaise kaam karta hai?</p>
+<p>Characters/bytes se shuru karke sabse frequent adjacent pair ko baar-baar merge karta hai jab tak vocabulary size na ban jaye. Common words ek token, rare words kai tokens mein tootte hain. Byte-level ho to koi unknown token nahi.</p>
+<p class="q">4. Embedding kya hai?</p>
+<p>Token ya text ka dense vector jo meaning capture karta hai. Similar meaning ke vectors paas hote hain. Similarity cosine se napte hain. Search aur RAG ka base.</p>
+<p class="q">5. Self-attention explain karo.</p>
+<p>Har token Q, K, V vectors banata hai. Q aur K ke dot product se scores, softmax se weights, aur weights se V ka weighted sum milta hai. Isse har token context ke relevant tokens se information leta hai.</p>
+<p class="q">6. Attention formula mein &radic;d<sub>k</sub> se divide kyun?</p>
+<p>Dot products ka magnitude dimension ke saath badhta hai; bade scores softmax ko saturate kar dete hain aur gradients chhote ho jaate hain. Scaling se training stable rehti hai.</p>
+<p class="q">7. Multi-head attention kyun?</p>
+<p>Alag-alag heads alag-alag relationships (syntax, coreference, locality) parallel mein seekh sakte hain. Outputs concat karke project kiye jaate hain.</p>
+<p class="q">8. Positional encoding kyun chahiye?</p>
+<p>Attention permutation-invariant hai, order nahi jaanta. Position information (sinusoidal, learned, ya RoPE) jodke order dete hain.</p>
+<p class="q">9. Transformer RNN se behtar kyun?</p>
+<p>Parallel training, long-range dependencies seedhe attention se, aur vanishing gradient ki problem kam. Isliye large-scale training possible hui.</p>
+<p class="q">10. Temperature aur top-p mein kya fark?</p>
+<p>Temperature poori distribution ko sharp/flat karta hai (logits / T). Top-p sabse probable tokens ke ek cumulative-probability subset mein se hi sample karta hai. Dono randomness control karte hain, aam taur par ek hi badlo.</p>
+<p class="q">11. Context window kya hai? Lamba context ki problems?</p>
+<p>Ek call mein input+output ki max token limit. Problems: cost/latency, "lost in the middle", quality degradation (context rot). Better: relevant content retrieve karke daalna.</p>
+<p class="q">12. Chatbot ko memory kaise milti hai?</p>
+<p>API stateless hai. App poori conversation history har call mein bhejta hai; badi ho jaye to trim ya summarize karta hai.</p>
+<p class="q">13. Streaming kyun use karte hain? TTFT kya hai?</p>
+<p>Tokens aate hi dikhane se perceived latency kam hoti hai. TTFT = pehla token aane tak ka time.</p>
+<p class="q">14. Hallucination kyun hoti hai?</p>
+<p>Model fact-checker nahi, plausible next token predict karta hai. Training mein na dekhi cheezon par bhi confident-sa text bana deta hai. Mitigation: RAG, grounding, low temperature, evals, citations.</p>
+<p class="q">15. async FastAPI endpoint mein kaunsi galti common hai?</p>
+<p>async def ke andar blocking call (time.sleep, requests) jo event loop rok deta hai. Async libs (httpx.AsyncClient) ya plain def use karo.</p>
+</div>
+
+<h3>11.2 Weekly review checklist</h3>
+<ul>
+<li>[ ] uv, FastAPI, Pydantic, pytest, httpx chala sakta hoon bina copy-paste ke</li>
+<li>[ ] Token, embedding, attention, positional encoding 2 minute mein bol sakta hoon</li>
+<li>[ ] Temperature/top-p ka fark bata sakta hoon</li>
+<li>[ ] Project GitHub par hai, tests pass, keys leak nahi hui</li>
+<li>[ ] Is PDF ke sab exercises kiye (kam se kam 1.A, 1.B, 3.A, 5.A, 5.B, 6.A, 7.A, 8.A)</li>
+</ul>
+
+<h3>11.3 Agle hafte ki jhalak (Week 2)</h3>
+<p>LLM APIs gehrai se: prompt engineering (system prompt, few-shot, chain-of-thought), structured outputs (Pydantic se JSON), <b>function/tool calling</b>, retries/timeouts, aur MCP ka intro. Aapka Week 1 ka chatbot Week 2 mein tools wala assistant banega.</p>
+
+<!-- ================= PART 12 ================= -->
+<h2>Part 12: Videos aur articles (kya aur kab)</h2>
+<p class="small">Links tracker aur roadmap wale hi hain. Video dekhte waqt Part ke notes saath kholke rakho aur pause karke code karo.</p>
+
+<h3>Day 1-3: Python / FastAPI</h3>
+<table>
+<tr><th>Resource</th><th>Kyun / kitna</th></tr>
+<tr><td><a href="https://docs.astral.sh/uv/">uv docs</a></td><td>"Getting started" aur "Projects" sections (30 min)</td></tr>
+<tr><td><a href="https://docs.pydantic.dev/latest/">Pydantic docs</a></td><td>"Concepts: Models, Fields, Validators" (1 ghanta)</td></tr>
+<tr><td><a href="https://realpython.com/async-io-python/">Real Python: Async IO</a></td><td>Padho aur examples chalao (1.5 ghante)</td></tr>
+<tr><td><a href="https://www.python-httpx.org/">HTTPX</a></td><td>"Quickstart" + "Async Support" (30 min)</td></tr>
+<tr><td><a href="https://docs.pytest.org/en/stable/getting-started.html">pytest getting started</a></td><td>30 min</td></tr>
+<tr><td><a href="https://fastapi.tiangolo.com/tutorial/">FastAPI tutorial</a></td><td>First Steps se Response Model tak, code along (2-3 ghante). Best resource.</td></tr>
+</table>
+
+<h3>Day 4-5: LLM fundamentals</h3>
+<table>
+<tr><th>Resource</th><th>Kyun / kitna</th></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=zjkBMFhNj_g">Karpathy: Intro to Large Language Models</a></td><td>~1 ghanta. Pehle ye. Big picture + security basics. Notes banao.</td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=zduSFxRajkE">Karpathy: Let's build the GPT Tokenizer</a></td><td>~2 ghante. BPE ka poora code. Part 5.C ke saath.</td></tr>
+<tr><td><a href="https://tiktokenizer.vercel.app/">Tiktokenizer</a></td><td>Text daalke tokens dekho (15 min)</td></tr>
+<tr><td><a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">3Blue1Brown: Neural Networks</a></td><td>Transformers aur Attention wale chapters (~1 ghanta). Visual intuition.</td></tr>
+<tr><td><a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a></td><td>Padho (45 min). Diagrams se Q/K/V clear hoga.</td></tr>
+<tr><td><a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a></td><td>Interactive GPT-2, khelo (20 min)</td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY">Karpathy: Let's build GPT</a></td><td>~2 ghante. Optional is hafte; time ho to code-along, warna weekend ya baad mein.</td></tr>
+<tr><td><a href="https://huggingface.co/blog/how-to-generate">HF: How to generate text</a></td><td>Sampling methods (30 min)</td></tr>
+</table>
+
+<h3>Day 6-7: APIs</h3>
+<table>
+<tr><th>Resource</th><th>Kyun</th></tr>
+<tr><td><a href="https://ai.google.dev/gemini-api/docs">Gemini API docs</a></td><td>Quickstart, models list, OpenAI compatibility page</td></tr>
+<tr><td><a href="https://console.groq.com/docs/overview">Groq docs</a></td><td>Quickstart, models list, rate limits</td></tr>
+<tr><td><a href="https://platform.openai.com/docs/guides/streaming-responses">OpenAI streaming guide</a></td><td>Streaming concepts (jo SDK Groq/Gemini bhi follow karte hain)</td></tr>
+</table>
+
+<h3>Bonus (agar time ho)</h3>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=EWvNQjAaOHw">Karpathy: How I use LLMs</a> (practical use cases)</li>
+<li><a href="https://huggingface.co/learn/llm-course/chapter1/1">Hugging Face LLM Course</a>, chapter 1</li>
+<li><a href="https://www.oreilly.com/library/view/ai-engineering/9781098166298/">Chip Huyen: AI Engineering</a>, chapter 1-2 (foundation models)</li>
+</ul>
+
+<div class="box tip"><b class="t">Akhri baat</b>Pehla hafta sabse boring lagta hai par yahi neev hai. Roz GitHub par kuch commit karo, tracker tick karo, aur 5 mein se 1 din kam ho to bhi streak mat todo. Week 2 mein tools aur agents ki taraf jaayenge.</div>
+
+</body>
+</html>
